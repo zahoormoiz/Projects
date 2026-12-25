@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Users & Roles — LegalLens PK{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">User &amp; Role Management</h2>
+    <p class="text-muted small mb-0">Assign platform roles, filter by role, and manage account activation state.</p>
+  </div>
+  <form method="GET" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ query }}" class="form-control form-control-sm flex-grow-1" style="min-width: 160px; max-width: 240px;" placeholder="Search name or email...">
+    <select name="role" class="form-select form-select-sm" style="width: auto;">
+      <option value="">All Roles</option>
+      {% for r in roles %}
+        <option value="{{ r.name }}" {% if role_filter == r.name %}selected{% endif %}>{{ r.display_name }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm btn-navy">Filter</button>
+    <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+  </form>
+</div>
+
+<div class="ll-card p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>User</th><th>Organization</th><th>Current Role</th><th>Status</th><th>Last Login</th><th>Change Role</th><th class="text-end">Account</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="fw-semibold small">{{ u.full_name }}</div>
+              <div class="small text-muted">{{ u.email }}</div>
+            </td>
+            <td class="small text-muted">{{ u.organization or '—' }}</td>
+            <td><span class="badge badge-teal">{{ u.primary_role.display_name if u.primary_role else 'None' }}</span></td>
+            <td><span class="badge {% if u.is_active %}bg-success{% else %}bg-danger{% endif %}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+            <td class="small text-muted">{{ u.last_login_at.strftime('%Y-%m-%d %H:%M') if u.last_login_at else 'Never' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('admin.update_user_role', user_id=u.id) }}" class="d-flex gap-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="role_id" class="form-select form-select-sm" style="width: auto;">
+                  {% for r in roles %}
+                    <option value="{{ r.id }}" {% if u.primary_role and u.primary_role.id == r.id %}selected{% endif %}>{{ r.display_name }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-outline-primary">Apply</button>
+              </form>
+            </td>
+            <td class="text-end">
+              <form method="POST" action="{{ url_for('admin.toggle_user_active', user_id=u.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="text-center text-muted small py-4">No users matched the current filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% set endpoint = 'admin.users' %}
+  {% set query_kwargs = {'q': query, 'role': role_filter} %}
+  {% include 'components/_pagination.html' %}
+</div>
+{% endblock %}

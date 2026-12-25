@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Legal Data Manager — LegalLens PK{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">Legal Data &amp; Taxonomy Manager</h2>
+    <p class="text-muted small mb-0">Create, edit, verify, and organize Pakistani Legal Acts, Categories, Keywords, and Collections.</p>
+  </div>
+  <button class="btn btn-teal" data-bs-toggle="collapse" data-bs-target="#createActBox"><i class="bi bi-plus-circle me-1"></i>Add Legal Act</button>
+</div>
+
+<div class="collapse mb-4" id="createActBox">
+  <div class="ll-card p-4">
+    <h5 class="fw-bold mb-3">Register New Legal Act</h5>
+    <form method="POST" action="{{ url_for('admin.create_act') }}">
+      {{ act_form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-6">{{ act_form.title.label(class="form-label small fw-semibold") }}{{ act_form.title(class="form-control") }}</div>
+        <div class="col-md-3">{{ act_form.short_title.label(class="form-label small fw-semibold") }}{{ act_form.short_title(class="form-control") }}</div>
+        <div class="col-md-3">{{ act_form.year.label(class="form-label small fw-semibold") }}{{ act_form.year(class="form-control", value=2024) }}</div>
+        <div class="col-md-4">{{ act_form.act_number.label(class="form-label small fw-semibold") }}{{ act_form.act_number(class="form-control") }}</div>
+        <div class="col-md-4">{{ act_form.jurisdiction_id.label(class="form-label small fw-semibold") }}{{ act_form.jurisdiction_id(class="form-select") }}</div>
+        <div class="col-md-4">{{ act_form.category_id.label(class="form-label small fw-semibold") }}{{ act_form.category_id(class="form-select") }}</div>
+        <div class="col-md-6">{{ act_form.source_url.label(class="form-label small fw-semibold") }}{{ act_form.source_url(class="form-control", placeholder="https://pakistancode.gov.pk/...") }}</div>
+        <div class="col-md-3">{{ act_form.source_type.label(class="form-label small fw-semibold") }}{{ act_form.source_type(class="form-select") }}</div>
+        <div class="col-md-3">{{ act_form.version_identifier.label(class="form-label small fw-semibold") }}{{ act_form.version_identifier(class="form-control", value="V1-2026") }}</div>
+        <div class="col-md-4">{{ act_form.language.label(class="form-label small fw-semibold") }}{{ act_form.language(class="form-select") }}</div>
+        <div class="col-md-8">{{ act_form.amendment_status.label(class="form-label small fw-semibold") }}{{ act_form.amendment_status(class="form-control") }}</div>
+        <div class="col-12">{{ act_form.summary.label(class="form-label small fw-semibold") }}{{ act_form.summary(class="form-control", rows=2) }}</div>
+        <div class="col-md-3">{{ act_form.is_published(class="form-check-input me-1") }} {{ act_form.is_published.label(class="form-check-label small") }}</div>
+        <div class="col-md-3">{{ act_form.is_featured(class="form-check-input me-1") }} {{ act_form.is_featured.label(class="form-check-label small") }}</div>
+      </div>
+      <button type="submit" class="btn btn-navy mt-3">Save Legal Act</button>
+    </form>
+  </div>
+</div>
+
+<div class="ll-card p-4 mb-4">
+  <h5 class="fw-bold mb-3">Statutory Acts ({{ acts|length }})</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Act</th><th>Jurisdiction</th><th>Year</th><th>Sections</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for a in acts %}
+          <tr>
+            <td>
+              <div class="fw-bold small">{{ a.short_title }}</div>
+              <div class="text-muted" style="font-size: 0.75rem;">{{ a.title }}</div>
+            </td>
+            <td><span class="badge {% if a.jurisdiction.level == 'federal' %}badge-teal{% else %}badge-amber{% endif %}">{{ a.jurisdiction.name }}</span></td>
+            <td>{{ a.year }}</td>
+            <td>{{ a.sections|length }}</td>
+            <td><span class="badge badge-teal">{{ a.processing_status|title }}</span></td>
+            <td class="text-end">
+              <a href="{{ url_for('admin.manage_act', act_id=a.id) }}" class="btn btn-sm btn-outline-primary">Manage &amp; Sections</a>
+              <button type="button" class="btn btn-sm btn-outline-danger" data-confirm-action="{{ url_for('admin.delete_act', act_id=a.id) }}" data-confirm-message="Delete '{{ a.short_title }}' and all its sections/chunks?">Delete</button>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="ll-card p-3 h-100">
+      <h6 class="fw-bold mb-2">Legal Categories ({{ categories|length }})</h6>
+      <form method="POST" action="{{ url_for('admin.create_category') }}" class="mb-3">
+        {{ cat_form.hidden_tag() }}
+        <div class="input-group input-group-sm mb-1">
+          {{ cat_form.name(class="form-control", placeholder="New category...") }}
+          <button type="submit" class="btn btn-teal">Add</button>
+        </div>
+      </form>
+      <div class="d-flex flex-wrap gap-1">
+        {% for c in categories %}<span class="badge ll-pill">{{ c.name }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ll-card p-3 h-100">
+      <h6 class="fw-bold mb-2">Multilingual Keywords ({{ keywords|length }})</h6>
+      <form method="POST" action="{{ url_for('admin.create_keyword') }}" class="mb-3">
+        {{ kw_form.hidden_tag() }}
+        <div class="row g-1 mb-1">
+          <div class="col-7">{{ kw_form.term(class="form-control form-control-sm", placeholder="Term...") }}</div>
+          <div class="col-5">{{ kw_form.language(class="form-select form-select-sm") }}</div>
+        </div>
+        <div class="input-group input-group-sm">
+          {{ kw_form.normalized_term(class="form-control", placeholder="English normalized...") }}
+          <button type="submit" class="btn btn-navy">Add</button>
+        </div>
+      </form>
+      <div style="max-height: 150px; overflow-y: auto;">
+        {% for kw in keywords[:20] %}
+          <span class="badge badge-teal me-1 mb-1">{{ kw.term }} ({{ kw.language }})</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ll-card p-3 h-100">
+      <h6 class="fw-bold mb-2">Curated Collections ({{ collections|length }})</h6>
+      <form method="POST" action="{{ url_for('admin.create_collection') }}" class="mb-3">
+        {{ col_form.hidden_tag() }}
+        <div class="mb-1">{{ col_form.name(class="form-control form-control-sm", placeholder="Collection title...") }}</div>
+        <div class="input-group input-group-sm">
+          {{ col_form.description(class="form-control", placeholder="Short description...") }}
+          <button type="submit" class="btn btn-teal">Add</button>
+        </div>
+      </form>
+      {% for col in collections %}
+        <div class="small border-bottom py-1"><strong>{{ col.name }}</strong> ({{ col.acts|length }} Acts)</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

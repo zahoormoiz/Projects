@@ -1,0 +1,303 @@
+{% extends 'base.html' %}
+{% block title %}Admin Command Center — LegalLens PK{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+  <div>
+    <span class="badge badge-teal mb-1"><i class="bi bi-shield-lock me-1"></i>Enterprise Governance</span>
+    <h2 class="fw-bold mb-0">Administration Command Center</h2>
+    <p class="text-muted small mb-0">Real-time system health, corpus analytics, search index orchestration, feedback moderation, and security telemetry.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.legal_data') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-database-gear me-1"></i>Manage Corpus</a>
+    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-people me-1"></i>Users &amp; Roles</a>
+    <a href="{{ url_for('evaluation.dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-graph-up-arrow me-1"></i>AI Evaluation</a>
+    <form method="POST" action="{{ url_for('admin.rebuild_indexes') }}" data-loading="Rebuilding Indexes...">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-teal btn-sm"><i class="bi bi-arrow-repeat me-1"></i>Rebuild BM25 &amp; FAISS</button>
+    </form>
+  </div>
+</div>
+
+<!-- System Health Strip -->
+<div class="ll-card p-3 mb-4">
+  <div class="row g-3 align-items-center small">
+    <div class="col-6 col-lg-3">
+      <div class="text-muted">Database Engine</div>
+      <div class="fw-bold"><i class="bi bi-hdd-stack text-info me-1"></i>{{ system_info.db_engine }}</div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="text-muted">LLM Generation</div>
+      <div class="fw-bold">
+        {% if gemini_configured %}
+          <span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>{{ system_info.gemini_model }}</span>
+        {% else %}
+          <span class="text-warning"><i class="bi bi-exclamation-circle-fill me-1"></i>Fallback Mode (No Key)</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="text-muted">Vector Encoder</div>
+      <div class="fw-bold"><i class="bi bi-cpu text-info me-1"></i>{{ system_info.transformers_mode }}</div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="text-muted">Avg Retrieval Latency</div>
+      <div class="fw-bold"><i class="bi bi-lightning-charge text-warning me-1"></i>{{ stats.avg_retrieval_ms }} ms ({{ stats.retrieval_queries }} queries)</div>
+    </div>
+  </div>
+</div>
+
+<!-- Primary KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="ll-card ll-stat-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-muted">Platform Users</div>
+          <div class="h3 fw-bold mb-1">{{ stats.users }}</div>
+          <div class="small text-muted">{{ stats.active_users }} active · {{ stats.failed_logins }} failed logins</div>
+        </div>
+        <span class="badge badge-teal p-2"><i class="bi bi-people-fill fs-5"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="ll-card ll-stat-card p-3 h-100" style="border-left-color: var(--ll-navy);">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-muted">Legal Corpus</div>
+          <div class="h3 fw-bold mb-1">{{ stats.acts }} Acts</div>
+          <div class="small text-muted">{{ stats.published_acts }} published · {{ stats.sections }} sections · {{ stats.chunks }} chunks</div>
+        </div>
+        <span class="badge ll-pill p-2"><i class="bi bi-book-half fs-5"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="ll-card ll-stat-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-muted">AI Research &amp; RAG</div>
+          <div class="h3 fw-bold mb-1">{{ stats.chats }} Chats</div>
+          <div class="small text-muted">{{ stats.verified_responses }} verified · {{ stats.insufficient_responses }} abstained</div>
+        </div>
+        <span class="badge badge-teal p-2"><i class="bi bi-robot fs-5"></i></span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="ll-card ll-stat-card p-3 h-100" style="border-left-color: var(--ll-amber);">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="small text-muted">Uploads &amp; Evaluation</div>
+          <div class="h3 fw-bold mb-1">{{ stats.eval_questions }} Evals</div>
+          <div class="small text-muted">{{ stats.documents }} PDFs · {{ stats.failed_ingestions }} failed ingestions · {{ stats.pending_feedback }} pending feedback</div>
+        </div>
+        <span class="badge badge-amber p-2"><i class="bi bi-clipboard2-data fs-5"></i></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Analytics Charts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="ll-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-info me-2"></i>Statutory Sections per Act</h5>
+        <span class="badge ll-badge-neutral">{{ stats.sections }} Total Sections</span>
+      </div>
+      <div style="height: 250px;">
+        <canvas id="sectionsPerActChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="ll-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-translate text-warning me-2"></i>Retrieval Query Languages</h5>
+        <span class="badge ll-badge-neutral">{{ stats.retrieval_queries }} Queries</span>
+      </div>
+      <div style="height: 250px;">
+        <canvas id="queryLanguageChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Operational Tables -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="ll-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Search Index Health</h5>
+        <span class="badge badge-teal">{{ indexes|length }} Indexes</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Index Name</th><th>Engine / Model</th><th>Chunks</th><th>Build Time</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for idx in indexes %}
+              <tr>
+                <td class="fw-semibold small">{{ idx.name }}</td>
+                <td class="small text-muted"><code>{{ idx.model_name or idx.index_type }}</code></td>
+                <td>{{ idx.chunk_count }}</td>
+                <td class="small text-muted">{{ idx.build_duration_ms or 0 }} ms</td>
+                <td><span class="badge {% if idx.status == 'ready' %}badge-teal{% else %}bg-warning text-dark{% endif %}">{{ idx.status|upper }}</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-muted small">No index build records yet. Click Rebuild BM25 &amp; FAISS above.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ll-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Recent Ingestion Jobs</h5>
+        <a href="{{ url_for('admin.legal_data') }}" class="small text-decoration-none">Ingest PDF</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Source</th><th>Sections</th><th>Chunks</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for log in recent_ingestions %}
+              <tr>
+                <td class="small text-truncate" style="max-width: 190px;">{{ log.source_name }}</td>
+                <td>{{ log.sections_extracted }}</td>
+                <td>{{ log.chunks_created }}</td>
+                <td><span class="badge {% if log.status == 'completed' %}badge-teal{% else %}bg-danger{% endif %}">{{ log.status|upper }}</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-muted small">No ingestion jobs recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Moderation & Security Telemetry -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ll-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-chat-square-heart text-info me-2"></i>AI Feedback Moderation Queue</h5>
+      {% if recent_feedback %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>User</th><th>Helpful</th><th>Rating</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              {% for fb in recent_feedback %}
+                <tr>
+                  <td class="small">{{ fb.user.full_name }}</td>
+                  <td><span class="badge {% if fb.is_helpful %}bg-success{% else %}bg-danger{% endif %}">{{ 'Yes' if fb.is_helpful else 'No' }}</span></td>
+                  <td>{{ fb.rating }}/5</td>
+                  <td><span class="badge ll-pill">{{ fb.review_status }}</span></td>
+                  <td class="text-end">
+                    <form method="POST" action="{{ url_for('admin.review_feedback', feedback_id=fb.id) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" name="review_status" value="resolved" class="btn btn-xs btn-outline-primary py-0 px-2 small">Resolve</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small text-muted mb-0">No AI feedback submitted yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ll-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-shield-exclamation text-warning me-2"></i>Recent Security &amp; Audit Activity</h5>
+        <a href="{{ url_for('admin.settings') }}" class="small text-decoration-none">Full Audit Trail</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>Event / Action</th><th>Actor</th><th>Target</th><th>When</th></tr></thead>
+          <tbody>
+            {% for log in recent_audits %}
+              <tr>
+                <td><span class="badge badge-teal">{{ log.action }}</span></td>
+                <td class="small">{{ log.user.email if log.user else 'system' }}</td>
+                <td class="small text-muted">{{ log.entity_type }}:{{ log.entity_id or '-' }}</td>
+                <td class="small text-muted">{{ log.created_at.strftime('%m-%d %H:%M') }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof Chart === "undefined") return;
+  const chartPayload = {{ chart_data|tojson }};
+  const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
+  const textColor = () => (isDark() ? "#cbd5e1" : "#475569");
+  const gridColor = () => (isDark() ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)");
+
+  const barCtx = document.getElementById("sectionsPerActChart");
+  if (barCtx) {
+    new Chart(barCtx, {
+      type: "bar",
+      data: {
+        labels: chartPayload.acts_labels,
+        datasets: [{
+          label: "Sections",
+          data: chartPayload.sections_counts,
+          backgroundColor: "#18B6A4",
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: textColor() }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { color: textColor(), precision: 0 }, grid: { color: gridColor() } }
+        }
+      }
+    });
+  }
+
+  const langCtx = document.getElementById("queryLanguageChart");
+  if (langCtx) {
+    const langLabels = Object.keys(chartPayload.lang_counts);
+    const langValues = Object.values(chartPayload.lang_counts);
+    const total = langValues.reduce((a, b) => a + b, 0);
+    new Chart(langCtx, {
+      type: "doughnut",
+      data: {
+        labels: total > 0 ? langLabels : ["No Queries Yet"],
+        datasets: [{
+          data: total > 0 ? langValues : [1],
+          backgroundColor: total > 0 ? ["#14213D", "#18B6A4", "#F4B942"] : ["#64748B"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: "bottom", labels: { color: textColor() } }
+        }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

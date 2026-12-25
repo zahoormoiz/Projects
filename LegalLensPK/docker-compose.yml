@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: legallens_pk
+      POSTGRES_USER: legallens
+      POSTGRES_PASSWORD: legallens_dev_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    env_file:
+      - .env
+    environment:
+      FLASK_ENV: production
+      SESSION_COOKIE_SECURE: "False"
+      DATABASE_URL: postgresql+psycopg2://legallens:legallens_dev_password@db:5432/legallens_pk
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/app/data
+
+volumes:
+  postgres_data:

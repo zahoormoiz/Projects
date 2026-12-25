@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Section {{ section.section_number }} — {{ act.short_title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3 small">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('legal.library') }}">Legal Library</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('legal.act_detail', act_id=act.id) }}">{{ act.short_title }}</a></li>
+    <li class="breadcrumb-item active">Section {{ section.section_number }}</li>
+  </ol>
+</nav>
+
+<div class="ll-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+    <div>
+      <span class="badge badge-teal me-1">{{ act.jurisdiction.name }} ({{ act.jurisdiction.level|title }})</span>
+      <span class="badge badge-amber">{{ act.short_title }} · Section {{ section.section_number }}</span>
+      <h3 class="fw-bold mt-2 mb-1">{{ section.title }}</h3>
+      <div class="small text-muted">{{ chapter.chapter_number }}: {{ chapter.title }}</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ act.source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-link-45deg me-1"></i>Official Source
+      </a>
+      {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('research.toggle_bookmark') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="section_id" value="{{ section.id }}">
+          <button type="submit" class="btn btn-sm {% if is_bookmarked %}btn-warning{% else %}btn-outline-secondary{% endif %}">
+            <i class="bi bi-bookmark{% if is_bookmarked %}-fill{% endif %} me-1"></i>{{ 'Bookmarked' if is_bookmarked else 'Bookmark' }}
+          </button>
+        </form>
+        <form method="POST" action="{{ url_for('research.save_legal_section', section_id=section.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-teal"><i class="bi bi-folder-plus me-1"></i>Save to Research</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="p-3 rounded-3 ll-statute-box mb-3">
+    <div class="small fw-bold text-uppercase text-muted mb-2"><i class="bi bi-file-earmark-text me-1"></i>Original Statutory Text</div>
+    <p class="mb-0" style="white-space: pre-line; line-height: 1.7;">{{ section.full_text }}</p>
+  </div>
+
+  {% if section.subsections %}
+    <div class="mb-3">
+      <div class="small fw-bold text-uppercase text-muted mb-2">Subsections & Clauses</div>
+      <ul class="list-group">
+        {% for sub in section.subsections %}
+          <li class="list-group-item"><strong>{{ sub.subsection_label }}</strong> {{ sub.content }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <div class="row g-3 mt-1">
+    {% if section.plain_english_summary %}
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 border h-100">
+          <div class="small fw-bold text-info text-uppercase mb-1"><i class="bi bi-lightbulb me-1"></i>Plain-Language Explanation</div>
+          <p class="small mb-0">{{ section.plain_english_summary }}</p>
+        </div>
+      </div>
+    {% endif %}
+    {% if section.urdu_summary %}
+      <div class="col-md-6">
+        <div class="p-3 rounded-3 border h-100">
+          <div class="small fw-bold text-warning text-uppercase mb-1">Urdu Summary (اردو خلاصہ)</div>
+          <p class="ll-urdu-text mb-0">{{ section.urdu_summary }}</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if section.penalty_summary %}
+    <div class="alert alert-warning mt-3 mb-0 small">
+      <strong><i class="bi bi-gavel me-1"></i>Penalty / Legal Effect:</strong> {{ section.penalty_summary }}
+    </div>
+  {% endif %}
+</div>
+
+<div class="d-flex justify-content-between">
+  <div>
+    {% if prev_sec %}
+      <a href="{{ url_for('legal.section_detail', section_id=prev_sec.id) }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Section {{ prev_sec.section_number }}
+      </a>
+    {% endif %}
+  </div>
+  <div>
+    {% if next_sec %}
+      <a href="{{ url_for('legal.section_detail', section_id=next_sec.id) }}" class="btn btn-outline-secondary btn-sm">
+        Section {{ next_sec.section_number }} <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

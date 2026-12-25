@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}System Settings & Audit Logs — LegalLens PK{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h2 class="fw-bold mb-0">System Settings &amp; Audit Logs</h2>
+    <p class="text-muted small mb-0">Configure runtime AI parameters and inspect immutable administrative audit records.</p>
+  </div>
+  <a href="{{ url_for('admin.export_audit_logs') }}" class="btn btn-navy btn-sm">
+    <i class="bi bi-download me-1"></i>Export Audit Logs (.csv)
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ll-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Add or Update System Setting</h5>
+      <form method="POST">
+        {{ form.hidden_tag() }}
+        <div class="mb-2">{{ form.key.label(class="form-label small fw-semibold") }}{{ form.key(class="form-control form-control-sm", placeholder="e.g. rerank_top_k") }}</div>
+        <div class="mb-2">{{ form.value.label(class="form-label small fw-semibold") }}{{ form.value(class="form-control form-control-sm", rows=2) }}</div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">{{ form.value_type.label(class="form-label small") }}{{ form.value_type(class="form-select form-select-sm") }}</div>
+          <div class="col-6">{{ form.category.label(class="form-label small") }}{{ form.category(class="form-select form-select-sm") }}</div>
+        </div>
+        <div class="mb-2">{{ form.description.label(class="form-label small") }}{{ form.description(class="form-control form-control-sm") }}</div>
+        <button type="submit" class="btn btn-teal btn-sm w-100">Save Setting</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ll-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Active Configuration ({{ settings|length }})</h5>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Key</th><th>Value</th><th>Category</th><th class="text-end">Delete</th></tr></thead>
+          <tbody>
+            {% for s in settings %}
+              <tr>
+                <td><code class="small">{{ s.key }}</code><div class="text-muted" style="font-size: 0.72rem;">{{ s.description or '' }}</div></td>
+                <td class="small">{{ s.value }}</td>
+                <td><span class="badge ll-badge-neutral">{{ s.category }}</span></td>
+                <td class="text-end">
+                  <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 small" data-confirm-action="{{ url_for('admin.delete_setting', setting_id=s.id) }}" data-confirm-message="Delete setting '{{ s.key }}'?">Delete</button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="ll-card p-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h5 class="fw-bold mb-0">Audit Trail</h5>
+        <form method="GET" class="d-flex gap-2">
+          <input type="text" name="action" value="{{ action_filter }}" class="form-control form-control-sm" placeholder="Filter by action (e.g. act_created)...">
+          <button type="submit" class="btn btn-sm btn-outline-primary">Filter</button>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr><th>Timestamp</th><th>User</th><th>Action</th><th>Entity</th><th>IP</th><th>Details</th></tr></thead>
+          <tbody>
+            {% for log in audit_logs %}
+              <tr>
+                <td class="small text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td class="small">{{ log.user.email if log.user else 'system' }}</td>
+                <td><span class="badge badge-teal">{{ log.action }}</span></td>
+                <td class="small">{{ log.entity_type }}:{{ log.entity_id or '-' }}</td>
+                <td class="small text-muted">{{ log.ip_address or '—' }}</td>
+                <td class="small text-muted"><code>{{ log.details_json }}</code></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="text-center text-muted small py-3">No audit events matched.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% set endpoint = 'admin.settings' %}
+      {% set query_kwargs = {'action': action_filter} %}
+      {% include 'components/_pagination.html' %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% set hide_sidebar = True %}
+{% block title %}403 Forbidden — LegalLens PK{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-3 fw-bold" style="color: var(--ll-amber);">403</div>
+  <h2 class="fw-bold mt-2">Access Restricted</h2>
+  <p class="text-muted mx-auto" style="max-width: 480px;">You do not have permission to view this resource or it belongs to another user's private workspace.</p>
+  <a href="{{ url_for('dashboard.landing') }}" class="btn btn-navy mt-2">Return Home</a>
+</div>
+{% endblock %}
