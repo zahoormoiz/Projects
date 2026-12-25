@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% set hide_sidebar = True %}
+{% block title %}About & Methodology — LegalLens PK{% endblock %}
+{% block content %}
+<div class="ll-card p-4 p-md-5 mb-4">
+  <h2 class="fw-bold mb-2">About LegalLens PK</h2>
+  <p class="text-muted mb-4">AI-Powered Pakistani Legal Research & Document Management Platform (Final Year Project).</p>
+
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <h5 class="fw-bold">1. Purpose & Legal Research Scope</h5>
+      <p class="small" style="color: var(--ll-slate);">
+        LegalLens PK helps law students, advocates, researchers, and citizens locate relevant Pakistani statutes quickly in English, Urdu, or Roman Urdu.
+        The baseline corpus currently indexes <strong>{{ acts_count }}</strong> verified Pakistani Acts and <strong>{{ sections_count }}</strong> statutory sections across Federal and Provincial jurisdictions.
+      </p>
+
+      <h5 class="fw-bold mt-4">2. Evidence-First RAG Pipeline</h5>
+      <ul class="small" style="color: var(--ll-slate);">
+        <li><strong>Query Processing:</strong> Detects English, Urdu script, or Roman Urdu and normalizes legal terms without losing original phrasing.</li>
+        <li><strong>Hybrid Retrieval:</strong> Runs BM25 keyword search (top 20) + FAISS dense vector similarity (top 20) fused via Reciprocal Rank Fusion (RRF).</li>
+        <li><strong>Cross-Encoder Reranking:</strong> Reorders candidates into the top 5–8 statutory evidence blocks.</li>
+        <li><strong>Citation Validation:</strong> Cross-checks every AI-generated citation against the retrieved evidence pool and the SQLAlchemy database before rendering.</li>
+        <li><strong>Abstention Safety:</strong> If supporting evidence is insufficient, LegalLens PK refuses to fabricate legal sections, penalties, or case law.</li>
+      </ul>
+    </div>
+    <div class="col-lg-5">
+      <div class="p-4 rounded-3 ll-disclaimer-box mb-3">
+        <h6 class="fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>Important Legal Disclaimer</h6>
+        <p class="small mb-0">
+          LegalLens PK is a legal information and academic research assistant, <strong>not</strong> a replacement for a qualified Pakistani advocate or a source of binding legal advice.
+          The initial corpus does not claim to cover all Pakistani federal and provincial legislation.
+        </p>
+      </div>
+      <div class="ll-card p-3">
+        <h6 class="fw-bold mb-2">Tracked Jurisdictions</h6>
+        {% for j in jurisdictions %}
+          <div class="d-flex justify-content-between small py-1 border-bottom">
+            <span>{{ j.name }}</span>
+            <span class="badge ll-badge-neutral">{{ j.level|replace('_', ' ')|title }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

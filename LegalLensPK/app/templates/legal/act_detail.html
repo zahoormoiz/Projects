@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}{{ act.short_title }} — LegalLens PK{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3 small">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{{ url_for('legal.library') }}">Legal Library</a></li>
+    <li class="breadcrumb-item active">{{ act.short_title }}</li>
+  </ol>
+</nav>
+
+<div class="ll-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+    <div>
+      <div class="mb-2">
+        <span class="badge {% if act.jurisdiction.level == 'federal' %}badge-teal{% else %}badge-amber{% endif %}">
+          {{ act.jurisdiction.name }} ({{ act.jurisdiction.level|title }})
+        </span>
+        <span class="badge ll-badge-neutral">{{ act.act_number or 'Statute' }}</span>
+        <span class="badge badge-teal">{{ act.processing_status|title }}</span>
+      </div>
+      <h2 class="fw-bold mb-1">{{ act.title }}</h2>
+      <p class="small text-muted mb-2">{{ act.summary }}</p>
+      <div class="small text-muted">
+        <strong>Version:</strong> {{ act.version_identifier }} ·
+        <strong>Status:</strong> {{ act.amendment_status }} ·
+        <strong>Verified:</strong> {{ act.verification_date or 'N/A' }}
+      </div>
+    </div>
+    <div class="d-flex flex-column gap-2">
+      <a href="{{ act.source_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-box-arrow-up-right me-1"></i>Official Source
+      </a>
+      {% if current_user.is_authenticated %}
+        <form method="POST" action="{{ url_for('research.toggle_bookmark') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="act_id" value="{{ act.id }}">
+          <button type="submit" class="btn btn-sm {% if is_bookmarked %}btn-warning{% else %}btn-outline-secondary{% endif %} w-100">
+            <i class="bi bi-bookmark{% if is_bookmarked %}-fill{% endif %} me-1"></i>{{ 'Bookmarked' if is_bookmarked else 'Bookmark Act' }}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% for block in hierarchy %}
+  <div class="ll-card p-4 mb-3">
+    <h5 class="fw-bold mb-3">
+      <i class="bi bi-journals me-2 text-info"></i>{{ block.chapter.chapter_number }} — {{ block.chapter.title }}
+    </h5>
+    <div class="list-group list-group-flush">
+      {% for sec in block.sections %}
+        <a href="{{ url_for('legal.section_detail', section_id=sec.id) }}" class="list-group-item list-group-item-action px-0 bg-transparent">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge badge-amber me-2">Sec / Art {{ sec.section_number }}</span>
+              <strong class="small">{{ sec.title }}</strong>
+            </div>
+            {% if sec.penalty_summary %}
+              <span class="badge ll-pill small">{{ sec.penalty_summary }}</span>
+            {% endif %}
+          </div>
+          {% if sec.plain_english_summary %}
+            <p class="small text-muted mb-0 mt-1">{{ sec.plain_english_summary }}</p>
+          {% endif %}
+        </a>
+      {% else %}
+        <p class="small text-muted mb-0">No sections recorded in this chapter yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+{% endfor %}
+{% endblock %}

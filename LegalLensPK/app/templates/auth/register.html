@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% set hide_sidebar = True %}
+{% block title %}Create Account — LegalLens PK{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-7 col-lg-6">
+    <div class="ll-card p-4">
+      <h3 class="fw-bold mb-1">Register for LegalLens PK</h3>
+      <p class="small text-muted mb-4">Create your Pakistani legal research workspace account.</p>
+
+      <form method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="row g-3">
+          <div class="col-md-6">
+            {{ form.full_name.label(class="form-label fw-semibold small") }}
+            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else "")) }}
+            {% for err in form.full_name.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.email.label(class="form-label fw-semibold small") }}
+            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+            {% for err in form.email.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.organization.label(class="form-label fw-semibold small") }}
+            {{ form.organization(class="form-control") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.designation.label(class="form-label fw-semibold small") }}
+            {{ form.designation(class="form-control") }}
+          </div>
+          <div class="col-12">
+            {{ form.preferred_language.label(class="form-label fw-semibold small") }}
+            {{ form.preferred_language(class="form-select") }}
+          </div>
+          <div class="col-md-6">
+            {{ form.password.label(class="form-label fw-semibold small") }}
+            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else "")) }}
+            {% for err in form.password.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+          <div class="col-md-6">
+            {{ form.confirm_password.label(class="form-label fw-semibold small") }}
+            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else "")) }}
+            {% for err in form.confirm_password.errors %}<div class="invalid-feedback">{{ err }}</div>{% endfor %}
+          </div>
+        </div>
+        <div class="mt-4">
+          {{ form.submit(class="btn btn-teal w-100 py-2") }}
+        </div>
+      </form>
+
+      <div class="text-center mt-3 small">
+        Already registered? <a href="{{ url_for('auth.login') }}">Sign In</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

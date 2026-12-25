@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block title %}{{ doc.title }} — Document Analysis{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+  <div>
+    <a href="{{ url_for('documents.index') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Back to Uploaded Documents</a>
+    <h2 class="fw-bold mt-1 mb-0">{{ doc.title }}</h2>
+    <div class="small text-muted">{{ doc.original_filename }} · {{ doc.page_count }} page(s) · SHA-256: <code>{{ doc.sha256_hash[:12] }}...</code></div>
+  </div>
+  <button type="button" class="btn btn-outline-danger btn-sm" data-confirm-action="{{ url_for('documents.delete', document_id=doc.id) }}" data-confirm-message="Permanently delete '{{ doc.title }}'?">
+    <i class="bi bi-trash me-1"></i>Delete Document
+  </button>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ll-card p-4 mb-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-file-text text-info me-2"></i>Document Summary</h5>
+      {% if doc.latest_summary %}
+        <div class="small text-muted mb-2">Model: <code>{{ doc.latest_summary.model_name }}</code></div>
+        <p class="small" style="white-space: pre-line; line-height: 1.7;">{{ doc.latest_summary.executive_summary }}</p>
+        {% if doc.latest_summary.legal_risks_or_notes %}
+          <div class="p-2 ll-callout small mb-0">{{ doc.latest_summary.legal_risks_or_notes }}</div>
+        {% endif %}
+      {% else %}
+        <p class="small text-muted mb-0">No summary available yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="ll-card p-4">
+      <h5 class="fw-bold mb-3">Extracted Pages ({{ doc.extracted_pages|length }})</h5>
+      <div class="accordion" id="pagesAccordion">
+        {% for p in doc.extracted_pages %}
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button {% if not loop.first %}collapsed{% endif %} py-2 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#page{{ p.page_number }}">
+                Page {{ p.page_number }} ({{ p.char_count }} chars · {{ p.extraction_method }})
+              </button>
+            </h2>
+            <div id="page{{ p.page_number }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" data-bs-parent="#pagesAccordion">
+              <div class="accordion-body small" style="white-space: pre-line; max-height: 260px; overflow-y: auto;">
+                {{ p.cleaned_text or 'No extractable text on this page.' }}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ll-card p-4">
+      <h5 class="fw-bold mb-3"><i class="bi bi-chat-square-quote text-warning me-2"></i>Ask Questions About This Document</h5>
+      <form method="POST" data-loading="Analyzing Document...">
+        {{ qa_form.hidden_tag() }}
+        <div class="mb-3">
+          {{ qa_form.question(class="form-control", rows=3, placeholder="e.g. What are the notice period or termination clauses in this document?") }}
+        </div>
+        <button type="submit" class="btn btn-teal w-100">Ask Document AI</button>
+      </form>
+
+      {% if qa_result %}
+        <div class="mt-4 pt-3 border-top">
+          <div class="small text-muted mb-1"><strong>Your Question:</strong> {{ last_question }}</div>
+          <div class="p-3 rounded border mb-3" style="white-space: pre-line; line-height: 1.65;">
+            {{ qa_result.answer }}
+          </div>
+          <div class="small text-muted">
+            Source Mode: <code>{{ qa_result.model_name }}</code> · Matched Pages:
+            {% for pg in qa_result.pages %}
+              <span class="badge badge-amber">Page {{ pg.page_number }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

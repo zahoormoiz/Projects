@@ -1,0 +1,82 @@
+<div class="px-2">
+  <div class="small text-uppercase fw-bold mb-2 px-2" style="color: var(--ll-slate); font-size: 0.72rem;">Research Workspace</div>
+  <ul class="nav flex-column mb-3">
+    <li class="nav-item">
+      <a class="nav-link {% if request.endpoint == 'dashboard.workspace' %}active{% endif %}" href="{{ url_for('dashboard.workspace') }}">
+        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if request.blueprint == 'chatbot' %}active{% endif %}" href="{{ url_for('chatbot.index') }}">
+        <i class="bi bi-robot me-2"></i>AI Legal Chat
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if request.endpoint == 'legal.advanced_search' %}active{% endif %}" href="{{ url_for('legal.advanced_search') }}">
+        <i class="bi bi-search me-2"></i>Advanced Search
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if request.endpoint == 'legal.library' %}active{% endif %}" href="{{ url_for('legal.library') }}">
+        <i class="bi bi-book me-2"></i>Pakistani Statutes
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if request.endpoint == 'research.saved_workspace' %}active{% endif %}" href="{{ url_for('research.saved_workspace') }}">
+        <i class="bi bi-folder-check me-2"></i>Saved Research
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if request.endpoint == 'research.history' %}active{% endif %}" href="{{ url_for('research.history') }}">
+        <i class="bi bi-clock-history me-2"></i>Chat History
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if request.blueprint == 'documents' %}active{% endif %}" href="{{ url_for('documents.index') }}">
+        <i class="bi bi-file-earmark-pdf me-2"></i>PDF Analyzer
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}" href="{{ url_for('auth.profile') }}">
+        <i class="bi bi-person-gear me-2"></i>Profile & Security
+      </a>
+    </li>
+  </ul>
+
+  {% if current_user.has_role('reviewer', 'administrator') %}
+    <div class="small text-uppercase fw-bold mb-2 px-2" style="color: var(--ll-slate); font-size: 0.72rem;">Review & QA</div>
+    <ul class="nav flex-column mb-3">
+      <li class="nav-item">
+        <a class="nav-link {% if request.blueprint == 'evaluation' %}active{% endif %}" href="{{ url_for('evaluation.dashboard') }}">
+          <i class="bi bi-graph-up-arrow me-2"></i>AI Evaluation
+        </a>
+      </li>
+    </ul>
+  {% endif %}
+
+  {% if current_user.has_role('administrator') %}
+    <div class="small text-uppercase fw-bold mb-2 px-2" style="color: var(--ll-slate); font-size: 0.72rem;">Administration</div>
+    <ul class="nav flex-column">
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
+          <i class="bi bi-shield-lock me-2"></i>Admin Overview
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint in ['admin.legal_data', 'admin.manage_act'] %}active{% endif %}" href="{{ url_for('admin.legal_data') }}">
+          <i class="bi bi-database-gear me-2"></i>Legal Data Manager
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin.users' %}active{% endif %}" href="{{ url_for('admin.users') }}">
+          <i class="bi bi-people me-2"></i>Users & Roles
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}" href="{{ url_for('admin.settings') }}">
+          <i class="bi bi-sliders me-2"></i>Settings & Audit Logs
+        </a>
+      </li>
+    </ul>
+  {% endif %}
+</div>

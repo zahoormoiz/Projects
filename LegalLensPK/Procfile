@@ -1,0 +1,2 @@
+release: flask --app run.py db upgrade
+web: gunicorn --bind 0.0.0.0:$PORT --workers ${GUNICORN_WORKERS:-2} --timeout 120 run:app

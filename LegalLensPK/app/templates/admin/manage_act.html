@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Manage {{ act.short_title }} — LegalLens PK{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <a href="{{ url_for('admin.legal_data') }}" class="small text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Back to Legal Data Manager</a>
+    <h2 class="fw-bold mb-0">{{ act.title }}</h2>
+  </div>
+  <a href="{{ url_for('legal.act_detail', act_id=act.id) }}" class="btn btn-outline-primary btn-sm">Public View</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="ll-card p-4 mb-3">
+      <h5 class="fw-bold mb-3">Edit Act Metadata</h5>
+      <form method="POST">
+        {{ form.hidden_tag() }}
+        <input type="hidden" name="save_act" value="1">
+        <div class="mb-2">{{ form.title.label(class="form-label small fw-semibold") }}{{ form.title(class="form-control form-control-sm") }}</div>
+        <div class="row g-2 mb-2">
+          <div class="col-7">{{ form.short_title.label(class="form-label small fw-semibold") }}{{ form.short_title(class="form-control form-control-sm") }}</div>
+          <div class="col-5">{{ form.year.label(class="form-label small fw-semibold") }}{{ form.year(class="form-control form-control-sm") }}</div>
+        </div>
+        <div class="mb-2">{{ form.jurisdiction_id.label(class="form-label small fw-semibold") }}{{ form.jurisdiction_id(class="form-select form-select-sm") }}</div>
+        <div class="mb-2">{{ form.source_url.label(class="form-label small fw-semibold") }}{{ form.source_url(class="form-control form-control-sm") }}</div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">{{ form.version_identifier.label(class="form-label small fw-semibold") }}{{ form.version_identifier(class="form-control form-control-sm") }}</div>
+          <div class="col-6">{{ form.amendment_status.label(class="form-label small fw-semibold") }}{{ form.amendment_status(class="form-control form-control-sm") }}</div>
+        </div>
+        <div class="mb-2">{{ form.summary.label(class="form-label small fw-semibold") }}{{ form.summary(class="form-control form-control-sm", rows=2) }}</div>
+        <div class="d-flex gap-3 mb-3 small">
+          <label>{{ form.is_published(class="form-check-input") }} Published</label>
+          <label>{{ form.is_featured(class="form-check-input") }} Featured</label>
+        </div>
+        <button type="submit" class="btn btn-navy btn-sm w-100">Update Act Metadata</button>
+      </form>
+    </div>
+
+    <div class="ll-card p-4 mb-3">
+      <h5 class="fw-bold mb-2">Ingest Official PDF into Act</h5>
+      <p class="small text-muted">Extract sections via PyMuPDF/OCR and auto-rebuild BM25 &amp; FAISS indexes.</p>
+      <form method="POST" action="{{ url_for('admin.ingest_pdf', act_id=act.id) }}" enctype="multipart/form-data" data-loading="Ingesting PDF...">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="pdf_file" class="form-control form-control-sm mb-2" accept=".pdf" required>
+        <button type="submit" class="btn btn-teal btn-sm w-100">Run PDF Ingestion</button>
+      </form>
+    </div>
+
+    <div class="ll-card p-4">
+      <h5 class="fw-bold mb-2">Add Chapter</h5>
+      <form method="POST" action="{{ url_for('admin.create_chapter', act_id=act.id) }}">
+        {{ chapter_form.hidden_tag() }}
+        <div class="row g-2 mb-2">
+          <div class="col-5">{{ chapter_form.chapter_number(class="form-control form-control-sm", placeholder="e.g. Ch. III") }}</div>
+          <div class="col-7">{{ chapter_form.title(class="form-control form-control-sm", placeholder="Chapter title") }}</div>
+        </div>
+        <button type="submit" class="btn btn-outline-primary btn-sm">Add Chapter</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="ll-card p-4 mb-4">
+      <h5 class="fw-bold mb-3">Add New Statutory Section</h5>
+      <form method="POST" action="{{ url_for('admin.create_section', act_id=act.id) }}">
+        {{ section_form.hidden_tag() }}
+        <div class="row g-2 mb-2">
+          <div class="col-md-5">{{ section_form.chapter_id.label(class="form-label small") }}{{ section_form.chapter_id(class="form-select form-select-sm") }}</div>
+          <div class="col-md-3">{{ section_form.section_number.label(class="form-label small") }}{{ section_form.section_number(class="form-control form-control-sm", placeholder="e.g. 25A") }}</div>
+          <div class="col-md-4">{{ section_form.sort_order.label(class="form-label small") }}{{ section_form.sort_order(class="form-control form-control-sm") }}</div>
+        </div>
+        <div class="mb-2">{{ section_form.title.label(class="form-label small") }}{{ section_form.title(class="form-control form-control-sm") }}</div>
+        <div class="mb-2">{{ section_form.full_text.label(class="form-label small") }}{{ section_form.full_text(class="form-control form-control-sm", rows=3) }}</div>
+        <div class="mb-2">{{ section_form.plain_english_summary.label(class="form-label small") }}{{ section_form.plain_english_summary(class="form-control form-control-sm", rows=2) }}</div>
+        <button type="submit" class="btn btn-teal btn-sm">Create Section &amp; Chunk</button>
+      </form>
+    </div>
+
+    <div class="ll-card p-4">
+      <h5 class="fw-bold mb-3">Existing Chapters &amp; Sections</h5>
+      {% for block in hierarchy %}
+        <h6 class="fw-bold text-info mt-3">{{ block.chapter.chapter_number }}: {{ block.chapter.title }}</h6>
+        {% for sec in block.sections %}
+          <div class="border rounded p-2 mb-2">
+            <form method="POST" action="{{ url_for('admin.edit_section', section_id=sec.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge badge-amber">Sec {{ sec.section_number }}</span>
+                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 small" data-confirm-action="{{ url_for('admin.delete_section', section_id=sec.id) }}" data-confirm-message="Delete Section {{ sec.section_number }}?">Delete</button>
+              </div>
+              <input type="text" name="title" value="{{ sec.title }}" class="form-control form-control-sm fw-semibold mb-1">
+              <textarea name="full_text" rows="2" class="form-control form-control-sm mb-1">{{ sec.full_text }}</textarea>
+              <button type="submit" class="btn btn-xs btn-outline-primary py-0 px-2 small">Save Section</button>
+            </form>
+          </div>
+        {% endfor %}
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+from app.blueprints.research.routes import research_bp
+
+__all__ = ["research_bp"]
